@@ -1,6 +1,8 @@
 # Room Modes Analyzer
 
-Room Modes Analyzer measures the bass response at a listening position with a microphone and a logarithmic 20–400 Hz sine sweep. Use the graph to identify peaks, preview three parametric EQ cuts, and export a JSON preset for a player. **Apply EQ** processes the microphone recording. The loudspeakers play the same sweep for both traces.
+Room Modes Analyzer is a Windows app that measures bass response at your listening position with a logarithmic 20–400 Hz sine sweep. Use the graph to find peaks, preview up to three parametric EQ cuts and [save a JSON preset](#save-a-preset) for the Bitstream plugin.
+
+**Apply EQ** switches between two traces calculated from the same microphone recording. The app always computes both traces using the band settings in effect when you press **Start**. The outgoing chirp and sweep stay unchanged.
 
 ## Run a measurement
 
@@ -10,11 +12,20 @@ Room Modes Analyzer measures the bass response at a listening position with a mi
 4. Press **Start** at the top right. Each pass begins with a short audible timing chirp followed by a 12-second sweep. The status line shows the current pass. The vertical marker and frequency readout follow the latest measured point.
 5. Watch the green trace build from left to right. Each subsequent pass updates the running average as it reaches each frequency. Points ahead of the marker retain their previous average. Hover over the completed graph to read frequency and relative level.
 
-**Stop** cancels the entire set. Cancellation or an audio error restores the last completed result when available. If the microphone clips, lower input gain or playback volume before restarting. For a silent input or timeout, check the selected device and Windows microphone access. Both devices must support floating-point audio in their default stream configurations.
+During capture, the app locks the device selectors, sweep count and band controls. You can still toggle **Apply EQ**. **Stop** cancels the entire set. Cancellation or an audio error restores the last completed result when available.
+
+### Device and signal checks
+
+- **Start is disabled.** Select both a microphone and an output. If you connect a device while the app is idle, switch away from the window and back to refresh the lists. Devices with the same name are numbered. Changing devices leaves the previous graph visible until you start a new measurement.
+- **Audio format error.** Both devices need floating-point audio in their default shared-mode configurations. Their sample rates can differ.
+- **Microphone clipped.** Lower the input gain or playback volume and retry.
+- **No microphone signal or timeout.** Check the selected input, its first channel and Windows microphone permissions. If the stream was interrupted, check both devices before restarting.
+
+The app accepts measurements with background noise. If a peak changes between runs, repeat the measurement in quieter conditions before choosing a cut.
 
 ## Adjust and compare EQ
 
-The three orange handles start at 60, 120 and 240 Hz, each at 0 dB and Q 4. Each handle represents one band. Select its numbered readout below the graph to bring a closely spaced handle to the front. The centers stay in order, at least 0.5 Hz apart.
+The three orange handles start at 60, 120 and 240 Hz, each at 0 dB and Q 4. Each band allows a cut from 0 to −18 dB and Q from 0.5 to 20. Higher Q narrows the cut. The centers stay in order within 20–400 Hz, at least 0.5 Hz apart. If handles overlap, click a band's numbered readout below the graph to bring its handle to the front and give it keyboard focus.
 
 | Adjustment | Mouse | Keyboard with a band selected |
 | --- | --- | --- |
@@ -23,9 +34,17 @@ The three orange handles start at 60, 120 and 240 Hz, each at 0 dB and Q 4. Each
 | Q | Scroll over the handle or readout in 0.1 steps. Hold Shift for steps of 1. | Page Up or Page Down in 0.1 steps |
 | Disable one band | Drag up to 0 dB | Delete |
 
-Use the purple prediction to adjust the filters after a measurement. Press **Start** again to capture the response with those settings. During capture, device selection, sweep count and band editing are locked. Toggle **Apply EQ** during or after the run to compare both versions of the same recording.
+### Preview and verify a cut
 
-Choose **Save EQ…** to export the three current bands as a JSON file, even with **Apply EQ** off. The suggested filename is `room-modes.json`. The file contains the EQ parameters only. Save before closing the app to keep your settings.
+1. After a measurement, leave **Apply EQ** off and drag a handle down at a peak. Hover over the graph to compare the original reading with the purple prediction.
+2. To check the processed recording, press **Start** with the cuts in place. Turn on **Apply EQ** during or after the run. The green trace shows **With EQ (dB)** and the gray trace shows **Original**.
+3. If you edit a band, the green trace returns to **Measured (dB)** even if **Apply EQ** stays checked. Restore all three bands to their capture settings to see the processed trace again, or run another measurement with the new settings.
+
+## Save a preset
+
+Click **Save** below the graph, choose a location in **Save EQ preset** and confirm the filename (default `room-modes.json`). The saved path appears below the controls. You can export the current settings before measuring or with **Apply EQ** off.
+
+The [version 1 preset](#preset-version-1) includes all three bands, including any at 0 dB. It omits microphone audio, response traces, device selections and the **Apply EQ** switch. The analyzer starts with the default bands each time and has no preset import control.
 
 ## Reading the graph
 
@@ -36,9 +55,9 @@ The horizontal axis is linear in Hz. The vertical axis scales automatically. **A
 | Green | Original measurement by default. With **Apply EQ** selected and matching settings, this shows the recording processed by the three filters. |
 | Gray | Original measurement for direct comparison while green shows the filtered recording. |
 | Orange | Combined gain of the three filters. Overlapping cuts add in dB and can exceed the 18 dB single-band limit. |
-| Purple | **Predicted with EQ** adds the orange gain to the original response at each frequency. It appears when editing a completed measurement or previewing a cut with the filtered recording hidden. Hover to compare measured and predicted values. |
+| Purple | **Predicted with EQ** adds the orange gain to the original response at each frequency. It appears after a completed measurement while dragging a handle or when a cut is active and the original is green. It stays hidden during capture and while the processed trace is visible. |
 
-After you edit a band, the app hides the old filtered result. The prediction updates immediately. Run a fresh measurement to compare the recording processed with the new settings. The prediction uses steady-state filter gain. The measured result can differ because the sweep changes frequency while the filters and room are responding.
+The prediction uses steady-state filter gain. The processed trace can differ because the sweep changes frequency while the filters and room are responding.
 
 ## Choosing the number of cuts and Q
 
@@ -52,7 +71,9 @@ For routine adjustments, try Q 2–10. Reserve Q 10–20 for narrow peaks whose 
 
 The playback path sends the same timing chirp and sweep to the first two output channels, or the single channel on a mono device. The first microphone channel passes through a fourth-order 1 kHz Butterworth low-pass filter. The analyzer then tracks two signals in parallel, one before and one after the three EQ sections. Both use the same timing estimate from the original recording. Apply EQ switches the displayed measurement immediately. To test a player EQ acoustically, route the sweep through that EQ and leave the analyzer's Apply EQ off.
 
-The tracker estimates delay by matching the 120 ms chirp. It projects samples onto sine and cosine references at the known sweep phase using a centered, tapered two-cycle window. It reports 761 points spaced 0.5 Hz apart. The spacing describes the display grid. Very narrow resonances can be broadened or displaced by the finite sweep speed and room decay.
+The tracker estimates delay by matching the 120 ms chirp. It projects samples directly onto sine and cosine references at the known sweep phase using a centered, tapered two-cycle window. No FFT is involved. It reports 761 points spaced 0.5 Hz apart. The spacing describes the display grid. Very narrow resonances can be broadened or displaced by the finite sweep speed and room decay.
+
+The app generates playback at the output rate and calculates the microphone filters and orange EQ curve at the input rate. The EQ curve uses a 0.25 Hz grid starting at 20 Hz. For measurement index `i`, the prediction uses gain index `2 * i`.
 
 At each frequency the analyzer averages linear power across passes, then converts it to dB. **0 dB is the arithmetic mean of the original measurement in dB.** The analyzer subtracts that same value from the original and EQ-filtered readings. The prediction adds EQ gain directly to the displayed original. As more frequencies arrive, the reference can move, but the difference between curves always preserves the level difference at each frequency. The orange curve shows the actual electrical gain, referenced to unity. Absolute SPL requires separate calibration.
 
@@ -135,4 +156,13 @@ cargo build --release --locked --manifest-path src-tauri/Cargo.toml
 .\src-tauri\target\release\room-modes.exe
 ```
 
-The Windows app uses Tauri 2 and native Rust audio processing. The build embeds the HTML, CSS and JavaScript in [ui](ui). Rebuild the executable after interface changes.
+The Windows app uses Tauri 2 and native Rust audio processing. The build embeds the HTML, CSS and JavaScript in [ui](ui). Rebuild the executable after interface changes. There is no npm build step.
+
+For formatting and JavaScript syntax checks, use rustfmt and Node.js from the project root.
+
+```powershell
+cargo fmt --check --manifest-path src-tauri/Cargo.toml
+node --check ui/app.js
+```
+
+The Rust tests use synthetic signals, including comparisons of plotted gain with filtered sine waves at 44.1, 48 and 96 kHz. To check actual playback and capture, [run a measurement](#run-a-measurement) with the intended devices.
