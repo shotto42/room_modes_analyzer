@@ -1,0 +1,15 @@
+{
+  "productName": "Room Modes Analyzer",
+  "version": "0.1.0",
+  "identifier": "audio.roommodes.analyzer",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{
+      "title": "Room Modes Analyzer",
+      "width": 1050, "height": 720, "minWidth": 740, "minHeight": 530
+    }],
+    "security": { "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'" }
+  },
+  "bundle": { "active": true, "icon": ["icons/icon.ico","icons/icon.png"] }
+}

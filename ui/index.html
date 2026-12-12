@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Room Modes Analyzer</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="36" height="32" viewBox="0 0 36 32" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M2 13v6 M8 8v16 M14 2v28 M20 11v10 M26 6v20 M32 14v4"/></svg><span>Room Modes Analyzer</span></div>
+  <div class="devices">
+    <label>Microphone <select id="mic" disabled></select></label>
+    <label>Output <select id="speakers" disabled></select></label>
+  </div>
+  <div class="sweeps">
+    <label for="count">Sweeps to average</label>
+    <div class="step">
+      <button id="minus" aria-label="Fewer sweeps">−</button>
+      <input id="count" value="3" readonly>
+      <button id="plus" aria-label="More sweeps">+</button>
+    </div>
+  </div>
+  <button id="start">Start</button>
+  <div id="status" role="status"></div>
+</header>
+<main>
+  <section>
+    <div class="heading">
+      <h1>Frequency response</h1>
+      <output id="reading">20 – 400 Hz</output>
+    </div>
+    <div class="legend">
+      <span class="trace" id="trace">Measured (dB)</span><span class="trace previous" id="comparison" hidden>Original</span>
+      <span class="trace prediction" id="prediction" hidden>Predicted with EQ</span>
+      <span class="trace filter">EQ curve</span><span id="legend">0 dB = original average</span>
+    </div>
+    <div class="plot">
+      <canvas aria-label="Response relative to average and combined EQ gain in dB"></canvas>
+      <div id="points"></div>
+    </div>
+    <div class="axis">Frequency (Hz)</div>
+    <div class="eq-row">
+      <label class="toggle"><input id="enabled" type="checkbox"> Apply EQ</label>
+      <div id="bands"></div>
+      <button id="save">Save EQ…</button>
+    </div>
+    <div id="hint">Drag a point to set frequency and cut. Scroll over it to adjust Q.</div>
+  </section>
+</main>
+</body>
+</html>
