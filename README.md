@@ -1,6 +1,6 @@
 # Room Modes Analyzer
 
-Room Modes Analyzer is a Windows app that measures bass response at your listening position with a logarithmic 20–400 Hz sine sweep. Use the graph to find peaks, preview up to three parametric EQ cuts and [load the saved preset into Bitstream](#load-a-preset-in-bitstream).
+Room Modes Analyzer is a Windows/Linux/macOSX app that measures bass response at your listening position with a logarithmic 20–400 Hz sine sweep. Use the graph to find peaks, preview up to three parametric EQ cuts and [load the saved preset into Bitstream](#load-a-preset-in-bitstream).
 
 ![Room Modes Analyzer comparing the original and EQ-filtered responses after three sweeps through both speakers](docs/room_analyzer.jpg)
 
