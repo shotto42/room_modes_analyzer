@@ -49,11 +49,32 @@ type Traces = [Vec<f32>; 2];
 type Updates = tauri::ipc::Channel<(u32, usize, Traces, usize)>;
 type AudioResult<T> = Result<T, Box<dyn std::error::Error>>;
 
+#[derive(serde::Deserialize)]
+enum OutputChannel {
+    Both,
+    Left,
+    Right,
+}
+
+impl OutputChannel {
+    fn route(self, channels: u16) -> AudioResult<std::ops::Range<usize>> {
+        match (self, channels) {
+            (_, 0) => Err("The selected device has no output channels.".into()),
+            (Self::Both, 1) => Ok(0..1),
+            (_, 1) => Err("Mono output. Choose Both or select a stereo device.".into()),
+            (Self::Both, _) => Ok(0..2),
+            (Self::Left, _) => Ok(0..1),
+            (Self::Right, _) => Ok(1..2),
+        }
+    }
+}
+
 fn record(
     mic: &cpal::Device,
     speakers: &cpal::Device,
     input: &cpal::StreamConfig,
     output: &cpal::StreamConfig,
+    route: std::ops::Range<usize>,
     wave: Arc<Vec<f32>>,
     mut analyze: impl FnMut(&[f32]) -> AudioResult<bool>,
 ) -> AudioResult<()> {
@@ -96,7 +117,7 @@ fn record(
                 if cursor == wave.len() {
                     break;
                 }
-                frame[..outputs.min(2)].fill(wave[cursor]);
+                frame[route.clone()].fill(wave[cursor]);
                 cursor += 1;
             }
             played.store(cursor as u32, SeqCst);
@@ -168,6 +189,7 @@ fn run(
     count: u32,
     microphone: Selection,
     output_device: Selection,
+    output_channel: OutputChannel,
     bands: eq::Bands,
     updates: Updates,
 ) -> AudioResult<Traces> {
@@ -176,6 +198,7 @@ fn run(
     let speakers = selected(host.output_devices()?, output_device)?;
     let input = mic.default_input_config()?;
     let output = speakers.default_output_config()?;
+    let route = output_channel.route(output.channels())?;
     if [input.sample_format(), output.sample_format()]
         .iter()
         .any(|f| *f != cpal::SampleFormat::F32)
@@ -201,6 +224,7 @@ fn run(
             &speakers,
             &input.config(),
             &output.config(),
+            route.clone(),
             wave.clone(),
             |samples| {
                 let previous = tracker.next;
@@ -227,6 +251,7 @@ async fn measure(
     count: u32,
     microphone: Selection,
     output_device: Selection,
+    output_channel: OutputChannel,
     bands: eq::Bands,
     updates: Updates,
 ) -> Result<Traces, String> {
@@ -238,13 +263,34 @@ async fn measure(
         .compare_exchange(0, 1, SeqCst, SeqCst)
         .map_err(|_| "Already measuring")?;
     let result = tauri::async_runtime::spawn_blocking(move || {
-        run(count, microphone, output_device, bands, updates).map_err(|e| e.to_string())
+        run(
+            count,
+            microphone,
+            output_device,
+            output_channel,
+            bands,
+            updates,
+        )
+        .map_err(|e| e.to_string())
     })
     .await;
     if CURRENT.swap(0, SeqCst) == STOP {
         return Err("Cancelled".into());
     }
     result.map_err(|e| e.to_string())?
+}
+
+#[test]
+fn playback_routes() {
+    use OutputChannel::*;
+    assert_eq!(Both.route(1).unwrap(), 0..1);
+    assert!(Left.route(1).is_err());
+    assert!(Right.route(1).is_err());
+    for channels in [2, 6] {
+        assert_eq!(Both.route(channels).unwrap(), 0..2);
+        assert_eq!(Left.route(channels).unwrap(), 0..1);
+        assert_eq!(Right.route(channels).unwrap(), 1..2);
+    }
 }
 
 fn main() {

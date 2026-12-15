@@ -1,13 +1,15 @@
 # Room Modes Analyzer
 
-Room Modes Analyzer is a Windows app that measures bass response at your listening position with a logarithmic 20–400 Hz sine sweep. Use the graph to find peaks, preview up to three parametric EQ cuts and [save a JSON preset](#save-a-preset) for the Bitstream plugin.
+Room Modes Analyzer is a Windows app that measures bass response at your listening position with a logarithmic 20–400 Hz sine sweep. Use the graph to find peaks, preview up to three parametric EQ cuts and [load the saved preset into Bitstream](#load-a-preset-in-bitstream).
+
+![Room Modes Analyzer comparing the original and EQ-filtered responses after three sweeps through both speakers](docs/room_analyzer.jpg)
 
 **Apply EQ** switches between two traces calculated from the same microphone recording. The app always computes both traces using the band settings in effect when you press **Start**. The outgoing chirp and sweep stay unchanged.
 
 ## Run a measurement
 
 1. Place the microphone at ear height at your listening position. Start with a low playback volume.
-2. Check **Microphone** and **Output** in the header. The app initially selects the Windows default devices.
+2. Check **Microphone** and **Output** in the header. The app initially selects the Windows default devices. Beside **Output**, choose **Both** (default) to measure the speakers together, or **Left** or **Right** to measure one speaker at a time. Use **Both** for mono output.
 3. Use **−** and **+** under **Sweeps to average** to choose 1–10 passes. The status line below the controls shows the estimated duration. The default three passes take about 39 seconds.
 4. Press **Start** at the top right. Each pass begins with a short audible timing chirp followed by a 12-second sweep. The status line shows the current pass. The vertical marker and frequency readout follow the latest measured point.
 5. Watch the green trace build from left to right. Each subsequent pass updates the running average as it reaches each frequency. Points ahead of the marker retain their previous average. Hover over the completed graph to read frequency and relative level.
@@ -44,7 +46,21 @@ The three orange handles start at 60, 120 and 240 Hz, each at 0 dB and Q 4. Each
 
 Click **Save** below the graph, choose a location in **Save EQ preset** and confirm the filename (default `room-modes.json`). The saved path appears below the controls. You can export the current settings before measuring or with **Apply EQ** off.
 
-The [version 1 preset](#preset-version-1) includes all three bands, including any at 0 dB. It omits microphone audio, response traces, device selections and the **Apply EQ** switch. The analyzer starts with the default bands each time and has no preset import control.
+The [version 1 preset](#preset-version-1) includes all three bands, including any at 0 dB. It omits microphone audio, response traces, device selections, the measurement channel and the **Apply EQ** switch. The analyzer starts with the default bands each time and has no preset import control.
+
+## Load a preset in Bitstream
+
+The **Room Correction EQ** plugin in [Bitstream, the Bitperfect Audio Player](https://github.com/shotto42/bitperfect-audio-player), reads the JSON file saved by Room Modes Analyzer. It calculates the filter coefficients from each band's frequency, gain and Q at the current playback sample rate.
+
+1. In Bitstream, open **Plugins**. Under **Available plugins**, click **+** beside **Room Correction EQ** to add it to the active chain.
+2. Double-click **Room Correction EQ** in the active chain to open its controls.
+3. Click **Load** beside the three band readouts and open the preset you saved, such as `room-modes.json`.
+4. Compare the three readouts with the settings you saved in Room Modes Analyzer. The orange curve shows the combined gain of the filters.
+5. Play music with **Bypass** unchecked to hear the correction. Check **Bypass** to hear the original signal, then clear it to restore the correction.
+
+![Bitstream Room Correction EQ with three band readouts, Load and Save buttons, and the Bypass checkbox](docs/room_correction_eq.jpg)
+
+The screenshots show different example presets. Your plugin readouts should match your own saved settings.
 
 ## Reading the graph
 
@@ -69,7 +85,9 @@ For routine adjustments, try Q 2–10. Reserve Q 10–20 for narrow peaks whose 
 
 ## What the graph measures
 
-The playback path sends the same timing chirp and sweep to the first two output channels, or the single channel on a mono device. The first microphone channel passes through a fourth-order 1 kHz Butterworth low-pass filter. The analyzer then tracks two signals in parallel, one before and one after the three EQ sections. Both use the same timing estimate from the original recording. Apply EQ switches the displayed measurement immediately. To test a player EQ acoustically, route the sweep through that EQ and leave the analyzer's Apply EQ off.
+Each pass sends the timing chirp and sweep to the selected output channels. Left uses channel 1, Right uses channel 2, and Both uses the first two channels together or the only channel on a mono device. All other output channels stay silent.
+
+The first microphone channel passes through a fourth-order 1 kHz Butterworth low-pass filter. The analyzer then tracks two signals in parallel, one before and one after the three EQ sections. Both use the same timing estimate from the original recording. Apply EQ switches the displayed measurement immediately. To test a player EQ acoustically, route the sweep through that EQ and leave the analyzer's Apply EQ off.
 
 The tracker estimates delay by matching the 120 ms chirp. It projects samples directly onto sine and cosine references at the known sweep phase using a centered, tapered two-cycle window. No FFT is involved. It reports 761 points spaced 0.5 Hz apart. The spacing describes the display grid. Very narrow resonances can be broadened or displaced by the finite sweep speed and room decay.
 
@@ -146,17 +164,59 @@ a2 =  0.998337295714941
 
 With the other two bands at unity, a steady 63 Hz sine should settle to a peak amplitude ratio of about 0.501187. Compare the output after the filter transient has decayed.
 
-## Build and test on Windows
+## Build from source
 
-Install Rust with the MSVC toolchain, Visual Studio C++ Build Tools, a Windows SDK, and WebView2 Runtime. From the project root run
+Build on the operating system where you plan to run the app. Windows is the primary target. The Linux and macOS instructions are for local development. These steps produce a native executable. Tauri embeds the HTML, CSS and JavaScript from [ui](ui) during compilation, so rebuild after UI changes. No npm step or Tauri CLI is required.
 
-```powershell
-cargo test --release --locked --manifest-path src-tauri/Cargo.toml
-cargo build --release --locked --manifest-path src-tauri/Cargo.toml
-.\src-tauri\target\release\room-modes.exe
+### Windows
+
+Install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++** and a Windows SDK. Check that the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) is installed. When installing Rust, select the MSVC toolchain. Use PowerShell for the [shared build steps](#compile-and-run).
+
+### Linux
+
+On Ubuntu or Debian with WebKitGTK 4.1 available, install the build tools, Tauri libraries and ALSA development headers.
+
+```sh
+sudo apt update
+sudo apt install build-essential pkg-config git curl wget file \
+  libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev libssl-dev \
+  libayatana-appindicator3-dev librsvg2-dev libasound2-dev
 ```
 
-The Windows app uses Tauri 2 and native Rust audio processing. The build embeds the HTML, CSS and JavaScript in [ui](ui). Rebuild the executable after interface changes. There is no npm build step.
+For other distributions, follow the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/#linux) and install the [ALSA development package required by CPAL](https://docs.rs/crate/cpal/0.15.3), such as `alsa-lib-devel` on Fedora. Run the app in a graphical desktop session with access to your audio devices.
+
+### macOS (OS X)
+
+Install the Xcode Command Line Tools from Terminal. Wait for the installer to finish before continuing.
+
+```sh
+xcode-select --install
+```
+
+Use the native Rust toolchain for your Mac (Apple silicon or Intel). The Cargo build produces a standalone executable. When you start a measurement, allow microphone access if prompted. For a terminal launch, check **System Settings → Privacy & Security → Microphone** for your terminal app.
+
+### Compile and run
+
+Install the latest stable Rust and Cargo with [rustup](https://rustup.rs/) and reopen your terminal. If you already have rustup, run `rustup update stable`. With Git installed, get the source or open your existing checkout.
+
+```sh
+git clone https://github.com/shotto42/room_modes_analyzer.git
+cd room_modes_analyzer
+```
+
+From the repository root, run the tests and build with the dependency versions in [Cargo.lock](src-tauri/Cargo.lock).
+
+```sh
+cargo test --release --locked --manifest-path src-tauri/Cargo.toml
+cargo build --release --locked --manifest-path src-tauri/Cargo.toml
+```
+
+| Platform | Launch from the repository root |
+| --- | --- |
+| Windows (PowerShell) | `.\src-tauri\target\release\room-modes.exe` |
+| Linux or macOS (Terminal) | `./src-tauri/target/release/room-modes` |
+
+### Additional checks
 
 For formatting and JavaScript syntax checks, use rustfmt and Node.js from the project root.
 

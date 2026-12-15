@@ -11,7 +11,14 @@
   <div class="brand"><svg width="36" height="32" viewBox="0 0 36 32" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M2 13v6 M8 8v16 M14 2v28 M20 11v10 M26 6v20 M32 14v4"/></svg><span>Room Modes Analyzer</span></div>
   <div class="devices">
     <label>Microphone <select id="mic" disabled></select></label>
-    <label>Output <select id="speakers" disabled></select></label>
+    <div class="output">
+      <label>Output <select id="speakers" disabled></select></label>
+      <select id="channel" aria-label="Output channel" title="Output channel">
+        <option>Both</option>
+        <option>Left</option>
+        <option>Right</option>
+      </select>
+    </div>
   </div>
   <div class="sweeps">
     <label for="count">Sweeps to average</label>

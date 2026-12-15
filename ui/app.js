@@ -9,6 +9,7 @@ let busy = false;
 let cursor;
 let sweepHz;
 const speakers = element("speakers");
+const channel = element("channel");
 const mic = element("mic");
 
 const enabled = element("enabled");
@@ -292,7 +293,7 @@ mic.onchange = () => { controls(); inputRate(); };
 speakers.onchange = controls;
 
 function controls() {
-  for (const select of [mic, speakers]) select.disabled = busy || !select.options?.length;
+  for (const select of [mic, speakers, channel]) select.disabled = busy || !select.options?.length;
   start.disabled = !mic.value || !speakers.value;
   element("count").value = count;
   element("minus").disabled = busy || count === 1;
@@ -319,6 +320,7 @@ start.onclick = async () => {
     return;
   }
   const previous = traces;
+  const outputChannel = channel.value;
   const previousBands = measuredBands;
   measuredBands = JSON.stringify(bands);
   const previousLegend = element("legend").textContent;
@@ -344,11 +346,11 @@ start.onclick = async () => {
   };
   try {
     traces = await invoke("measure", {
-      count, bands, updates,
+      count, bands, updates, outputChannel,
       microphone: JSON.parse(mic.value),
       outputDevice: JSON.parse(speakers.value)
     });
-    element("legend").textContent = count + (count === 1 ? " sweep" : " sweeps averaged") + " · Auto scale";
+    element("legend").textContent = outputChannel + " · " + count + (count === 1 ? " sweep" : " sweeps averaged");
     draw();
     statusLine.textContent = "Complete. Move over the curve to read the level at each frequency.";
   } catch (error) {
