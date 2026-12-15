@@ -228,3 +228,9 @@ node --check ui/app.js
 ```
 
 The Rust tests use synthetic signals, including comparisons of plotted gain with filtered sine waves at 44.1, 48 and 96 kHz. To check actual playback and capture, [run a measurement](#run-a-measurement) with the intended devices.
+
+## License
+
+Room Modes Analyzer is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`).
+
+Commercial use is allowed. If you distribute a modified version, you must license the entire covered work under GPLv3. If you distribute binaries, you must make the complete corresponding source available to recipients as described in section 6 of the license.
